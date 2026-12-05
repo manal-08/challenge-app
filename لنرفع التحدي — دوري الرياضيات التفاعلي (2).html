@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لنرفع التحدي — دوري الرياضيات التفاعلي</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <!-- Firebase Compat SDK v10.12.2 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      color: #1e1b4b;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 28%, #ec4899 65%, #f97316 100%);
+      background-attachment: fixed;
+    }
+
+    .ltr-num {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+    }
+
+    /* كسر أفقي حقيقي: بسط في الأعلى، خط أفقي في الوسط، ومقام في الأسفل */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 0.24em;
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+      font-weight: 800;
+    }
+
+    .frac-num {
+      padding: 0 0.28em 0.1em 0.28em;
+      border-bottom: 2px solid currentColor;
+      font-size: 0.86em;
+    }
+
+    .frac-den {
+      padding: 0.12em 0.28em 0 0.28em;
+      font-size: 0.86em;
+    }
+
+    /* توهج الخلفية والنجوم المتحركة */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .glow-blob {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(38px);
+      opacity: 0.36;
+      animation: floatBlob 10s ease-in-out infinite;
+    }
+
+    .sparkle-glyph {
+      position: absolute;
+      color: rgba(255, 255, 255, 0.34);
+      user-select: none;
+      animation: pulseSparkle 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatBlob {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-16px) scale(1.05); }
+    }
+
+    @keyframes pulseSparkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.95); }
+      50% { opacity: 0.65; transform: scale(1.12); }
+    }
+
+    /* أنماط Glassmorphism للشاشات المنبثقة */
+    .glass-modal-card {
+      background: linear-gradient(155deg, rgba(167, 139, 250, 0.84) 0%, rgba(244, 114, 182, 0.8) 52%, rgba(251, 146, 60, 0.82) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1.5px solid rgba(255, 255, 255, 0.74);
+      box-shadow: 0 26px 65px rgba(30, 27, 75, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.78);
+    }
+
+    .glass-input-box {
+      background: rgba(255, 255, 255, 0.38);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.58);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 20px rgba(76, 29, 149, 0.14);
+    }
+
+    /* البطاقة الترحيبية والنص المتدرج */
+    .welcome-outer {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.34));
+      padding: 6px;
+      border-radius: 2.1rem;
+      box-shadow: 0 24px 60px rgba(30, 27, 75, 0.3);
+    }
+
+    .welcome-inner {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 248, 252, 0.93) 100%);
+      border-radius: 1.8rem;
+    }
+
+    .gradient-title {
+      background: linear-gradient(95deg, #ec4899 0%, #8b5cf6 50%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* إطار البطاقات المضيء */
+    .class-frame {
+      background: linear-gradient(135deg, #c084fc 0%, #f472b6 50%, #fb923c 100%);
+      padding: 5px;
+      border-radius: 2rem;
+      box-shadow: 0 0 26px rgba(244, 114, 182, 0.55), 0 18px 36px rgba(30, 27, 75, 0.25);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .class-frame:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 34px rgba(251, 146, 60, 0.65), 0 22px 42px rgba(30, 27, 75, 0.3);
+    }
+
+    .class-white-card {
+      background: #ffffff;
+      border-radius: 1.75rem;
+    }
+
+    /* أزرار التدرج اللوني */
+    .btn-gradient-main {
+      background: linear-gradient(90deg, #6366f1 0%, #ec4899 52%, #f59e0b 100%);
+      color: #ffffff;
+      box-shadow: 0 12px 28px rgba(219, 39, 119, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .btn-gradient-main:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+
+    .btn-gradient-main:active {
+      transform: translateY(1px);
+    }
+
+    /* منطقة رفع ملف TXT المتقطعة */
+    .dashed-upload-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2.5px dashed #cbd5e1;
+      border-radius: 2rem;
+      box-shadow: 0 16px 36px rgba(30, 27, 75, 0.16);
+      transition: all 0.2s ease;
+    }
+
+    .dashed-upload-card:hover,
+    .dashed-upload-card.drag-active {
+      border-color: #ec4899;
+      background: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    /* صف المركز الأول الذهبي */
+    .gold-rank-row {
+      background: linear-gradient(90deg, #fde047 0%, #facc15 55%, #fbbf24 100%);
+      color: #1e1b4b;
+    }
+
+    .dashed-add-question-btn {
+      border: 2px dashed rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+
+    .dashed-add-question-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+      border-color: #ffffff;
+    }
+
+    .page-appear {
+      animation: pageFade 0.24s ease-out;
+    }
+
+    @keyframes pageFade {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen relative selection:bg-pink-500 selection:text-white">
+
+  <!-- طبقة الخلفية التزيينية -->
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="glow-blob w-52 h-52 bg-indigo-300 top-6 right-4" style="animation-delay: 0s;"></div>
+    <div class="glow-blob w-56 h-56 bg-pink-300 top-32 left-4" style="animation-delay: 2.5s;"></div>
+    <div class="glow-blob w-52 h-52 bg-amber-200 bottom-14 right-8" style="animation-delay: 5s;"></div>
+    <span class="sparkle-glyph text-2xl top-20 right-[14%]" style="animation-delay: 0.3s;">✦</span>
+    <span class="sparkle-glyph text-xl top-28 left-[15%]" style="animation-delay: 1.4s;">★</span>
+    <span class="sparkle-glyph text-2xl bottom-32 right-[12%]" style="animation-delay: 2.2s;">✦</span>
+    <span class="sparkle-glyph text-xl bottom-20 left-[16%]" style="animation-delay: 3.1s;">★</span>
+  </div>
+
+  <!-- صندوق الإشعارات العائم -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- نافذة تنبيه قواعد Firestore عند الحاجة -->
+  <div id="firestore-notice-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-right">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-rose-600 flex items-center gap-2">
+          <i class="fa-solid fa-database"></i>
+          <span>مزامنة قاعدة البيانات Firestore</span>
+        </h3>
+        <button type="button" onclick="closeFirestoreModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-700 cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
+        تم تفعيل التخزين المحلي الفوري تلقائياً، وللمزامنة السحابية في مشروع <code class="px-1.5 py-0.5 rounded bg-slate-100 ltr-num">games-bc0fb</code> يُرجى اعتماد القواعد التالية في Firestore:
+      </p>
+      <pre dir="ltr" class="bg-slate-900 text-emerald-300 text-xs p-3 rounded-2xl overflow-x-auto font-mono">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}</pre>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="copyFirestoreRules()" class="px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-black hover:bg-purple-700 cursor-pointer">
+          نسخ القواعد
+        </button>
+        <button type="button" onclick="closeFirestoreModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-black hover:bg-slate-300 cursor-pointer">
+          حسناً
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- واجهة الأستاذ / الإدارة (تُخفى وتُحذف عند فتح رابط مجموعة ?team=...) -->
+  <!-- ===================================================================== -->
+  <main id="admin-app" class="relative z-10 w-full max-w-xl mx-auto px-4 py-6 min-h-screen hidden">
+
+    <!-- شريط التنقل العلوي للصفحات الداخلية -->
+    <div id="admin-nav-bar" class="hidden items-center justify-between gap-2 mb-4">
+      <button type="button" onclick="handleBackNavigation()" class="px-4 py-2 rounded-full bg-white/90 hover:bg-white text-purple-950 font-black text-sm shadow-md flex items-center gap-2 transition cursor-pointer">
+        <i class="fa-solid fa-arrow-right"></i>
+        <span>رجوع</span>
+      </button>
+
+      <div id="current-context-badge" class="px-3.5 py-1.5 rounded-full bg-white/85 text-purple-950 font-black text-xs sm:text-sm shadow truncate max-w-[210px]"></div>
+
+      <button type="button" onclick="goToPage1()" class="px-3.5 py-2 rounded-full bg-white/90 hover:bg-white text-slate-800 font-black text-xs shadow-md flex items-center gap-1.5 transition cursor-pointer">
+        <i class="fa-solid fa-house"></i>
+        <span>الأقسام</span>
+      </button>
+    </div>
+
+    <!-- 1. الصفحة الرئيسية: الأقسام والترحيب -->
+    <section id="page-1" class="space-y-6 page-appear">
+      <div class="flex justify-center pt-1">
+        <button type="button" onclick="openAddClassModal()" class="p-[3px] rounded-full bg-gradient-to-r from-indigo-500 via-pink-500 to-amber-400 shadow-[0_12px_28px_rgba(30,27,75,0.28)] hover:scale-[1.03] active:scale-95 transition cursor-pointer">
+          <span class="flex items-center gap-2 px-8 py-2.5 rounded-full bg-white text-[#1e1b4b] font-black text-xl sm:text-2xl">
+            <span>إضافة قسم</span>
+            <span class="text-pink-600 font-black text-2xl leading-none">+</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- البطاقة الترحيبية قبل إضافة أي قسم -->
+      <div id="welcome-card-wrapper" class="welcome-outer max-w-sm mx-auto">
+        <div class="welcome-inner px-6 py-7 text-center relative overflow-hidden">
+          <div class="flex justify-center gap-3 text-lg mb-1 select-none" aria-hidden="true">
+            <span class="text-amber-400">✦</span>
+            <span class="text-pink-500">★</span>
+            <span class="text-purple-500">❖</span>
+            <span class="text-emerald-500">✦</span>
+            <span class="text-orange-400">★</span>
+          </div>
+
+          <div class="flex justify-center my-2">
+            <svg width="132" height="126" viewBox="0 0 140 134" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-lg">
+              <path d="M22 34L25 41L32 44L25 47L22 54L19 47L12 44L19 41L22 34Z" fill="#EC4899"/>
+              <path d="M118 32L120.5 38L127 40.5L120.5 43L118 49L115.5 43L109 40.5L115.5 38L118 32Z" fill="#8B5CF6"/>
+              <circle cx="108" cy="64" r="4" fill="#F59E0B"/>
+              <circle cx="30" cy="68" r="3.5" fill="#10B981"/>
+              <path d="M70 8L75.2 18.8L87 20.5L78.5 28.8L80.5 40.6L70 35L59.5 40.6L61.5 28.8L53 20.5L64.8 18.8L70 8Z" fill="#FACC15" stroke="#F59E0B" stroke-width="2"/>
+              <path d="M44 42C26 42 22 65 38 74C42 76 46 76 48 75" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+              <path d="M96 42C114 42 118 65 102 74C98 76 94 76 92 75" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+              <path d="M44 38H96V62C96 78.5685 82.5685 92 66 92H74C57.4315 92 44 78.5685 44 62V38Z" fill="url(#trophyGradMain)"/>
+              <circle cx="60" cy="60" r="4.2" fill="#2E1065"/>
+              <circle cx="80" cy="60" r="4.2" fill="#2E1065"/>
+              <circle cx="58.7" cy="58.6" r="1.4" fill="#FFFFFF"/>
+              <circle cx="78.7" cy="58.6" r="1.4" fill="#FFFFFF"/>
+              <path d="M63 68C65.2 73.5 74.8 73.5 77 68C73 69.5 67 69.5 63 68Z" fill="#881337"/>
+              <rect x="63" y="90" width="14" height="14" rx="3" fill="#EAB308"/>
+              <rect x="46" y="103" width="48" height="12" rx="6" fill="url(#trophyBaseMain)"/>
+              <defs>
+                <linearGradient id="trophyGradMain" x1="44" y1="38" x2="96" y2="92" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FDE047"/>
+                  <stop offset="0.55" stop-color="#FBBF24"/>
+                  <stop offset="1" stop-color="#F97316"/>
+                </linearGradient>
+                <linearGradient id="trophyBaseMain" x1="46" y1="103" x2="94" y2="115" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FBBF24"/>
+                  <stop offset="1" stop-color="#EA580C"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-black leading-tight gradient-title mt-1">
+            مرحبا بك<br/>في تطبيق<br/>لنرفع التحدي
+          </h1>
+          <p class="mt-3 text-sm sm:text-base font-extrabold text-slate-800">
+            تحديات ممتعة بانتظارك!
+          </p>
+        </div>
+      </div>
+
+      <!-- حاوية بطاقات الأقسام -->
+      <div id="classes-cards-container" class="space-y-4 max-w-md mx-auto pb-8 hidden"></div>
+    </section>
+
+    <!-- 2. صفحة منشئ الامتحان يدوياً ("إضافة يدويا") -->
+    <section id="page-manual-builder" class="hidden max-w-md mx-auto space-y-4 pb-12 page-appear">
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          onclick="cancelManualBuilder()"
+          class="px-4 py-2 rounded-full bg-white/90 hover:bg-white text-purple-950 font-black text-sm shadow-md flex items-center gap-2 transition cursor-pointer"
+        >
+          <i class="fa-solid fa-arrow-right"></i>
+          <span>رجوع</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openManualBuilderSettings()"
+          title="إعدادات الامتحان"
+          aria-label="إعدادات الامتحان"
+          class="w-11 h-11 rounded-full bg-white/30 hover:bg-white/45 backdrop-blur-md text-slate-700 hover:text-slate-900 flex items-center justify-center text-xl shadow transition cursor-pointer"
+        >
+          <i class="fa-solid fa-gear"></i>
+        </button>
+      </div>
+
+      <!-- بطاقة اسم الامتحان -->
+      <div class="bg-white/95 backdrop-blur-md rounded-[2rem] p-5 shadow-xl space-y-2.5">
+        <label for="manual-builder-title" class="block text-xl font-black text-slate-900 text-right">
+          اسم الامتحان
+        </label>
+        <input
+          id="manual-builder-title"
+          type="text"
+          placeholder="أدخل اسم الامتحان"
+          oninput="manualDraft.title = this.value"
+          class="w-full px-4 py-3 rounded-2xl bg-slate-100/90 focus:bg-white text-slate-900 placeholder-slate-400 font-extrabold text-base border border-slate-200/90 focus:border-pink-400 focus:outline-none transition"
+        />
+      </div>
+
+      <!-- قائمة بطاقات الأسئلة اليدوية -->
+      <div id="manual-builder-questions-list" class="space-y-4"></div>
+
+      <!-- زر "+ إضافة سؤال" -->
+      <button
+        type="button"
+        onclick="addManualBuilderQuestion()"
+        class="w-full py-3.5 px-5 rounded-2xl dashed-add-question-btn text-white font-black text-xl flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <span class="text-2xl leading-none">+</span>
+        <span>إضافة سؤال</span>
+      </button>
+
+      <!-- زر حفظ الامتحان -->
+      <button
+        type="button"
+        onclick="saveManualBuilderExam()"
+        class="w-full py-4 rounded-2xl btn-gradient-main font-black text-2xl text-center cursor-pointer"
+      >
+        حفظ
+      </button>
+    </section>
+
+    <!-- 3. صفحة القسم: إضافة + النتائج + بطاقات الامتحانات -->
+    <section id="page-3" class="hidden max-w-md mx-auto space-y-5 pb-10 page-appear">
+      <div class="grid grid-cols-2 gap-3.5">
+        <button
+          type="button"
+          onclick="openAddChoiceModal()"
+          class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-black text-lg sm:text-xl shadow-[0_10px_24px_rgba(124,58,237,0.35)] hover:brightness-105 active:scale-95 transition cursor-pointer"
+        >
+          إضافة
+        </button>
+
+        <button
+          type="button"
+          onclick="openLeaderboardPage()"
+          class="py-3.5 px-4 rounded-2xl bg-white text-purple-900 font-black text-lg sm:text-xl shadow-[0_10px_24px_rgba(30,27,75,0.18)] hover:bg-purple-50 active:scale-95 transition cursor-pointer"
+        >
+          النتائج
+        </button>
+      </div>
+
+      <!-- قائمة الامتحانات المضافة داخل القسم -->
+      <div id="class-exams-container" class="space-y-3"></div>
+    </section>
+
+    <!-- 4. صفحة الامتحان: اسم الامتحان فقط + مشاركة الرابط + إعدادات + الأسئلة -->
+    <section id="page-4" class="hidden max-w-md mx-auto space-y-4 pb-12 page-appear">
+      <!-- شريط التحكم العلوي: مشاركة الرابط + إعدادات -->
+      <div class="bg-white/95 backdrop-blur-md rounded-[2rem] p-3.5 shadow-xl flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="shareExamLink()"
+          class="px-5 py-2.5 rounded-full btn-gradient-main font-black text-xs sm:text-sm flex items-center gap-2 shrink-0 cursor-pointer"
+        >
+          <i class="fa-solid fa-share-nodes"></i>
+          <span>مشاركة الرابط</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openExamSettingsModal()"
+          class="px-4 py-2.5 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+        >
+          <i class="fa-solid fa-gear"></i>
+          <span>إعدادات</span>
+        </button>
+      </div>
+
+      <!-- شريط اسم الامتحان فقط (يظهر الاسم فقط ويمكن الضغط عليه لتغييره) -->
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl px-4 py-3 shadow-md flex items-center justify-center">
+        <input
+          id="active-exam-title-input"
+          type="text"
+          value="نموذج 1"
+          aria-label="اسم الامتحان"
+          title="اضغط لتغيير اسم الامتحان"
+          onchange="updateExamTitle(this.value)"
+          class="w-full max-w-xs text-center px-4 py-1.5 rounded-full bg-amber-100/90 focus:bg-white text-amber-950 font-black text-lg border border-amber-300/80 focus:border-pink-400 focus:outline-none transition cursor-pointer focus:cursor-text"
+        />
+      </div>
+
+      <!-- بطاقات الأسئلة والخيارات والنقاط -->
+      <div id="exam-questions-container" class="space-y-4"></div>
+
+      <!-- زر حفظ التعديلات -->
+      <button
+        type="button"
+        onclick="saveExamChanges()"
+        class="w-full py-4 rounded-2xl btn-gradient-main font-black text-2xl text-center cursor-pointer"
+      >
+        حفظ
+      </button>
+    </section>
+
+    <!-- 5. صفحة النتائج: ترتيب الفائزين -->
+    <section id="page-5" class="hidden max-w-md mx-auto space-y-5 pb-12 page-appear">
+      <div class="flex items-center justify-center gap-2.5 pt-1">
+        <h2 class="text-3xl sm:text-4xl font-black text-white drop-shadow-[0_3px_10px_rgba(30,27,75,0.45)]">
+          ترتيب الفائزين
+        </h2>
+        <span class="text-3xl sm:text-4xl drop-shadow" aria-hidden="true">🏆</span>
+      </div>
+
+      <div class="bg-white/95 backdrop-blur-md rounded-[2rem] overflow-hidden shadow-2xl border border-white/80">
+        <div class="grid grid-cols-12 text-center font-black text-sm sm:text-base text-slate-900 py-3.5 px-2 border-b border-slate-200 bg-white">
+          <div class="col-span-3">الترتيب</div>
+          <div class="col-span-3">الاسم</div>
+          <div class="col-span-3">النقطة</div>
+          <div class="col-span-3">التوقيت</div>
+        </div>
+
+        <div id="leaderboard-rows-container" class="divide-y divide-slate-200/80"></div>
+      </div>
+
+      <div id="leaderboard-date-footer" class="text-center text-xs sm:text-sm font-extrabold text-white/90 drop-shadow">
+        تم التحديث اليوم
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- شاشة منبثقة: إضافة / تعديل قسم (اسم القسم فقط + حفظ)               -->
+  <!-- ===================================================================== -->
+  <div id="class-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <form onsubmit="submitClassModal(event)" class="glass-modal-card rounded-[2.25rem] w-full max-w-sm p-6 space-y-5 page-appear">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/35 text-white flex items-center justify-center text-xl shadow">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+          <h3 id="class-modal-heading" class="text-2xl font-black text-white drop-shadow">إضافة قسم</h3>
+        </div>
+        <button type="button" onclick="closeClassModal()" class="w-9 h-9 rounded-full bg-white/40 hover:bg-white/60 text-white font-black flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <input id="class-modal-id" type="hidden" value="" />
+
+      <div class="glass-input-box rounded-3xl p-4 space-y-2">
+        <label for="class-modal-name" class="block text-sm font-black text-white drop-shadow-sm">
+          اسم القسم
+        </label>
+        <input
+          id="class-modal-name"
+          type="text"
+          required
+          placeholder="اكتب اسم القسم (مثال: 1AC-1)"
+          class="w-full px-4 py-2.5 rounded-2xl bg-white/85 focus:bg-white text-slate-900 placeholder-slate-400 font-extrabold text-sm sm:text-base border border-white/70 focus:outline-none focus:ring-2 focus:ring-pink-400"
+        />
+      </div>
+
+      <div class="flex justify-center pt-1">
+        <button type="submit" class="w-48 py-3.5 rounded-2xl btn-gradient-main font-black text-xl flex items-center justify-center gap-2 cursor-pointer">
+          <span>حفظ</span>
+          <i class="fa-regular fa-floppy-disk"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- شاشة منبثقة: خيارات الإضافة ("إضافة يدويا" / "تحميل أسئلة جاهزة")   -->
+  <!-- ===================================================================== -->
+  <div id="add-choice-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="glass-modal-card rounded-[2.25rem] w-full max-w-sm p-6 space-y-5 page-appear">
+      <div class="flex items-center justify-between">
+        <h3 class="text-2xl font-black text-white drop-shadow">إضافة</h3>
+        <button type="button" onclick="closeAddChoiceModal()" class="w-9 h-9 rounded-full bg-white/40 hover:bg-white/60 text-white font-black flex items-center justify-center transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <button
+          type="button"
+          onclick="chooseManualFromAddModal()"
+          class="w-full py-4 px-5 rounded-2xl bg-white/95 hover:bg-white text-purple-950 font-black text-lg shadow-lg flex items-center justify-between transition cursor-pointer"
+        >
+          <span>إضافة يدويا</span>
+          <i class="fa-solid fa-pen-to-square text-pink-600 text-xl"></i>
+        </button>
+
+        <button
+          type="button"
+          onclick="chooseReadyQuestionsFromAddModal()"
+          class="w-full py-4 px-5 rounded-2xl btn-gradient-main font-black text-lg flex items-center justify-between cursor-pointer"
+        >
+          <span>تحميل أسئلة جاهزة</span>
+          <i class="fa-solid fa-file-arrow-up text-white text-xl"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- شاشة منبثقة: تحميل أسئلة جاهزة (TXT + اسم الامتحان + حفظ)         -->
+  <!-- ===================================================================== -->
+  <div id="ready-questions-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="glass-modal-card rounded-[2.25rem] w-full max-w-md p-6 space-y-4 my-auto page-appear">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl sm:text-2xl font-black text-white drop-shadow">تحميل أسئلة جاهزة</h3>
+        <button type="button" onclick="closeReadyQuestionsModal()" class="w-9 h-9 rounded-full bg-white/40 hover:bg-white/60 text-white font-black flex items-center justify-center transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="glass-input-box rounded-3xl p-3.5 space-y-1.5">
+        <label for="ready-exam-name-input" class="block text-sm font-black text-white drop-shadow-sm">
+          اسم الامتحان
+        </label>
+        <input
+          id="ready-exam-name-input"
+          type="text"
+          placeholder="نموذج 1"
+          class="w-full px-4 py-2.5 rounded-2xl bg-white/85 focus:bg-white text-slate-900 placeholder-slate-400 font-extrabold text-sm sm:text-base border border-white/70 focus:outline-none focus:ring-2 focus:ring-pink-400"
+        />
+      </div>
+
+      <input id="modal-txt-file-input" type="file" accept=".txt,text/plain" class="hidden" onchange="onModalTxtFileSelected(event)" />
+
+      <div
+        id="modal-txt-dropzone"
+        onclick="document.getElementById('modal-txt-file-input').click()"
+        ondragover="onModalDropzoneDragOver(event)"
+        ondragleave="onModalDropzoneDragLeave(event)"
+        ondrop="onModalDropzoneDrop(event)"
+        role="button"
+        tabindex="0"
+        class="dashed-upload-card min-h-[195px] px-5 py-6 flex flex-col items-center justify-center text-center cursor-pointer select-none"
+      >
+        <div class="flex items-center justify-center gap-3.5">
+          <div class="text-right space-y-1">
+            <div class="text-xl sm:text-2xl font-black text-slate-900">
+              ارفع ملف TXT
+            </div>
+            <div id="modal-txt-selection-label" class="text-xs sm:text-sm font-bold text-slate-500">
+              اضغط لاختيار الملف
+            </div>
+          </div>
+
+          <div class="text-4xl sm:text-5xl bg-gradient-to-b from-purple-500 via-pink-500 to-orange-400 bg-clip-text text-transparent shrink-0">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-center pt-1">
+        <button
+          type="button"
+          onclick="saveReadyQuestionsModal()"
+          class="w-48 py-3.5 rounded-2xl btn-gradient-main font-black text-xl flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>حفظ</span>
+          <i class="fa-regular fa-floppy-disk"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- شاشة منبثقة: إعدادات الامتحان (عدد المجموعات -/+ والتوقيت + حفظ)   -->
+  <!-- ===================================================================== -->
+  <div id="exam-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="glass-modal-card rounded-[2.25rem] w-full max-w-sm p-6 space-y-5 page-appear">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/35 text-white flex items-center justify-center text-xl shadow">
+            <i class="fa-solid fa-sliders"></i>
+          </div>
+          <h3 class="text-2xl font-black text-white drop-shadow">إعدادات</h3>
+        </div>
+        <button type="button" onclick="closeExamSettingsModal()" class="w-9 h-9 rounded-full bg-white/40 hover:bg-white/60 text-white font-black flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="glass-input-box rounded-3xl p-4 space-y-2.5">
+        <label class="block text-sm font-black text-white drop-shadow-sm">
+          عدد المجموعات
+        </label>
+        <div class="flex items-center justify-between gap-2 bg-white/75 rounded-2xl p-1.5">
+          <button type="button" onclick="stepModalGroups(-1)" class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-2xl flex items-center justify-center shadow cursor-pointer">
+            −
+          </button>
+          <input
+            id="settings-groups-input"
+            type="number"
+            min="2"
+            max="50"
+            value="5"
+            class="w-16 text-center bg-transparent font-black text-2xl text-indigo-800 focus:outline-none ltr-num"
+          />
+          <button type="button" onclick="stepModalGroups(1)" class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white font-black text-2xl flex items-center justify-center shadow cursor-pointer">
+            +
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-input-box rounded-3xl p-4 space-y-2.5">
+        <label class="block text-sm font-black text-white drop-shadow-sm">
+          التوقيت
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white/80 rounded-2xl p-2.5 text-center">
+            <span class="block text-[11px] font-black text-slate-600">دقائق</span>
+            <input
+              id="settings-minutes-input"
+              type="number"
+              min="0"
+              max="180"
+              value="5"
+              class="w-full text-center bg-transparent font-black text-xl text-slate-900 focus:outline-none ltr-num"
+            />
+          </div>
+          <div class="bg-white/80 rounded-2xl p-2.5 text-center">
+            <span class="block text-[11px] font-black text-slate-600">ثوانٍ</span>
+            <input
+              id="settings-seconds-input"
+              type="number"
+              min="0"
+              max="59"
+              value="0"
+              class="w-full text-center bg-transparent font-black text-xl text-slate-900 focus:outline-none ltr-num"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-center pt-1">
+        <button type="button" onclick="saveExamSettingsModal()" class="w-48 py-3.5 rounded-2xl btn-gradient-main font-black text-xl flex items-center justify-center gap-2 cursor-pointer">
+          <span>حفظ</span>
+          <i class="fa-regular fa-floppy-disk"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- واجهة المجموعة المعزولة (?class=CLASS_ID&team=...)                   -->
+  <!-- ===================================================================== -->
+  <section id="team-app" class="relative z-10 w-full max-w-md mx-auto px-4 py-6 min-h-screen hidden">
+
+    <div id="team-join-card" class="welcome-outer mt-4 page-appear">
+      <div class="welcome-inner p-6 space-y-5">
+        <div class="text-center space-y-1.5">
+          <div id="team-class-pill" class="inline-block px-3.5 py-1 rounded-full bg-purple-100 text-purple-900 text-xs font-black">
+            القسم
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-black gradient-title">
+            لنرفع التحدي — المجموعات
+          </h1>
+          <p class="text-xs sm:text-sm font-bold text-slate-600">
+            أدخل اسم المجموعة أو الطالب لبدء التحدي ضمن الوقت المحدد
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <label for="team-name-field" class="block text-sm font-black text-slate-800">
+            اسم المجموعة / الطالب
+          </label>
+          <input
+            id="team-name-field"
+            type="text"
+            maxlength="35"
+            placeholder="مثال: فريق النجوم"
+            class="w-full px-4 py-3.5 rounded-2xl bg-white border-2 border-purple-200 focus:border-pink-500 focus:outline-none font-extrabold text-slate-900"
+          />
+        </div>
+
+        <button type="button" onclick="joinTeamLobby()" class="w-full py-4 rounded-2xl btn-gradient-main font-black text-xl cursor-pointer">
+          ابدأ التحدي
+        </button>
+      </div>
+    </div>
+
+    <div id="team-active-exam-card" class="hidden space-y-4 pb-10 page-appear">
+      <div class="bg-white/95 rounded-3xl p-4 shadow-xl flex items-center justify-between gap-2 sticky top-3 z-20">
+        <div>
+          <div id="team-display-name" class="font-black text-base text-purple-950">المجموعة</div>
+          <div id="team-exam-label" class="text-xs font-bold text-slate-500">نموذج 1</div>
+        </div>
+        <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 border border-amber-300">
+          <i class="fa-regular fa-clock text-orange-600"></i>
+          <span id="team-live-clock" class="font-black text-lg text-slate-900 ltr-num">05:00</span>
+        </div>
+      </div>
+
+      <div id="team-questions-list" class="space-y-4"></div>
+
+      <button type="button" onclick="finishTeamExam(false)" class="w-full py-4 rounded-2xl btn-gradient-main font-black text-xl cursor-pointer">
+        إرسال النتيجة
+      </button>
+    </div>
+
+    <div id="team-done-card" class="hidden welcome-outer mt-6 page-appear">
+      <div class="welcome-inner p-6 text-center space-y-4">
+        <div class="text-5xl">🏅</div>
+        <h2 id="team-done-heading" class="text-2xl font-black text-slate-900">تم تسجيل النتيجة</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+            <div class="text-xs font-black text-amber-800">النقطة</div>
+            <div id="team-score-result" class="text-2xl font-black text-slate-900 ltr-num mt-1">0 نقطة</div>
+          </div>
+          <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3.5">
+            <div class="text-xs font-black text-purple-800">التوقيت</div>
+            <div id="team-time-result" class="text-2xl font-black text-slate-900 ltr-num mt-1">00:00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <script>
+    // =======================================================================
+    // 1. إعداد Firebase Cloud Firestore والتخزين المحلي الاحتياطي
+    // =======================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBbl-Q-DzFP6fEy9MBnYJsx3C8bJQ1Ftvo",
+      authDomain: "games-bc0fb.firebaseapp.com",
+      projectId: "games-bc0fb",
+      storageBucket: "games-bc0fb.firebasestorage.app",
+      messagingSenderId: "515128637951",
+      appId: "1:515128637951:web:5ed6e966a3214b60b7cfca",
+      measurementId: "G-L02D9SXVKW"
+    };
+
+    let db = null;
+    let offlineFallbackActive = false;
+    let noticeShownOnce = false;
+
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.firestore();
+    } catch (_) {
+      offlineFallbackActive = true;
+    }
+
+    const STORAGE_KEY = 'lanarfa_tahaddi_firestore_cache_v6';
+    const syncChannel = ('BroadcastChannel' in window)
+      ? new BroadcastChannel('lanarfa_tahaddi_channel_games_bc0fb')
+      : null;
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { classes: {}, results: {} };
+      } catch (_) {
+        return { classes: {}, results: {} };
+      }
+    }
+
+    function saveLocalCache(cache) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+        if (syncChannel) {
+          syncChannel.postMessage({ type: 'UPDATED', ts: Date.now() });
+        }
+      } catch (_) {}
+    }
+
+    function handleFirestoreError(err) {
+      offlineFallbackActive = true;
+      const code = String(err?.code || '').toLowerCase();
+      const msg = String(err?.message || '').toLowerCase();
+      if ((code.includes('permission-denied') || msg.includes('insufficient permissions')) && !noticeShownOnce) {
+        noticeShownOnce = true;
+        openFirestoreModal();
+      }
+    }
+
+    function openFirestoreModal() {
+      const m = document.getElementById('firestore-notice-modal');
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeFirestoreModal() {
+      const m = document.getElementById('firestore-notice-modal');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function copyFirestoreRules() {
+      const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if true;\n    }\n  }\n}`;
+      copyTextSafe(rules);
+      showToast('تم نسخ قواعد Firestore');
+    }
+
+    // =======================================================================
+    // 2. الحالة العامة وعزل واجهة الأستاذ عن واجهة المجموعة
+    // =======================================================================
+    const params = new URLSearchParams(window.location.search);
+    const urlClassId = params.get('class');
+    const urlExamId = params.get('exam');
+    const urlTeamParam = params.get('team');
+    const isTeamView = Boolean(urlClassId && urlTeamParam !== null && urlTeamParam !== '');
+
+    let activePage = 1;
+    let activeClassId = null;
+    let activeExamId = null;
+    let manualBuilderFromExamPage = false;
+
+    let manualDraft = {
+      title: '',
+      groupCount: 5,
+      durationSeconds: 300,
+      questions: []
+    };
+
+    let classesMap = {};
+    let resultsList = [];
+    let modalReadyTxtString = '';
+
+    let unsubClassesListener = null;
+    let unsubResultsListener = null;
+    let teamClockTimer = null;
+
+    let teamDocId = null;
+    let teamNameValue = '';
+    let teamSelectedAnswers = {};
+    let teamHasSubmitted = false;
+    let teamStartTimestamp = null;
+
+    // =======================================================================
+    // 3. أدوات العرض وتنسيق الكسور الأفقية والجذور والأسس
+    // =======================================================================
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const item = document.createElement('div');
+      item.className = 'bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-2xl text-sm font-extrabold text-center border border-white/20 page-appear';
+      item.textContent = msg;
+      box.appendChild(item);
+      setTimeout(() => {
+        item.style.opacity = '0';
+        item.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => item.remove(), 260);
+      }, 2400);
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand('copy');
+      } catch (_) {}
+      document.body.removeChild(helper);
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * يحوّل أي كسر مكتوب بصيغة a / b إلى كسر أفقي حقيقي (بسط في الأعلى، خط أفقي في الوسط، ومقام في الأسفل)
+     * مع الإبقاء على الجذور الطبيعية (√) والأسس الطبيعية (²، ³، ⁴...) بصورتها الطبيعية الواضحة.
+     */
+    function formatMathHtml(str) {
+      const escaped = esc(str ?? '');
+      return escaped.replace(/(-?\d+)\s*\/\s*(\d+)/g, (_, num, den) => {
+        return `<span class="frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`;
+      });
+    }
+
+    function formatClock(totalSecs) {
+      const s = Math.max(0, Math.floor(totalSecs));
+      const mm = Math.floor(s / 60);
+      const ss = s % 60;
+      return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    }
+
+    function getActiveExam(cls, examId) {
+      if (!cls || !Array.isArray(cls.exams) || !cls.exams.length) return null;
+      if (examId) {
+        const found = cls.exams.find((ex) => ex.id === examId);
+        if (found) return found;
+      }
+      return cls.exams[0];
+    }
+
+    function mutateCurrentExam(mutatorFn) {
+      const cls = classesMap[activeClassId];
+      if (!cls || !Array.isArray(cls.exams)) return;
+      const target = getActiveExam(cls, activeExamId);
+      if (!target) return;
+      mutatorFn(target);
+      const cache = loadLocalCache();
+      cache.classes[activeClassId] = { ...(cache.classes[activeClassId] || {}), ...cls };
+      saveLocalCache(cache);
+    }
+
+    // =======================================================================
+    // 4. التنقل بين صفحات واجهة الأستاذ
+    // =======================================================================
+    function showAdminPage(pageNum) {
+      activePage = pageNum;
+      [1, 3, 4, 5, 'manual-builder'].forEach((n) => {
+        const sec = document.getElementById(`page-${n}`);
+        if (!sec) return;
+        if (n === pageNum) {
+          sec.classList.remove('hidden');
+          sec.classList.remove('page-appear');
+          void sec.offsetWidth;
+          sec.classList.add('page-appear');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+
+      const navBar = document.getElementById('admin-nav-bar');
+      const ctxBadge = document.getElementById('current-context-badge');
+      if (pageNum === 1 || pageNum === 'manual-builder') {
+        navBar.classList.add('hidden');
+        navBar.classList.remove('flex');
+      } else {
+        navBar.classList.remove('hidden');
+        navBar.classList.add('flex');
+        const cls = classesMap[activeClassId];
+        const ex = getActiveExam(cls, activeExamId);
+        if (pageNum === 4 && ex) {
+          ctxBadge.textContent = `${cls ? cls.name : ''} • ${ex.title || 'نموذج 1'}`;
+        } else if (cls) {
+          ctxBadge.textContent = cls.name;
+        } else {
+          ctxBadge.textContent = 'ترتيب الفائزين';
+        }
+      }
+
+      if (pageNum === 1) {
+        renderPage1Classes();
+      } else if (pageNum === 'manual-builder') {
+        renderManualBuilderPage();
+      } else if (pageNum === 3) {
+        renderPage3ClassExams();
+      } else if (pageNum === 4) {
+        renderPage4ExamEditor();
+      } else if (pageNum === 5) {
+        renderPage5Leaderboard();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToPage1() {
+      showAdminPage(1);
+    }
+
+    function handleBackNavigation() {
+      if (activePage === 5) {
+        showAdminPage(activeExamId ? 4 : (activeClassId ? 3 : 1));
+      } else if (activePage === 4) {
+        showAdminPage(3);
+      } else if (activePage === 3) {
+        showAdminPage(1);
+      } else {
+        showAdminPage(1);
+      }
+    }
+
+    // =======================================================================
+    // 5. الصفحة الأولى: الأقسام والترحيب وإدارة الأقسام
+    // =======================================================================
+    function renderPage1Classes() {
+      const list = Object.values(classesMap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const welcomeBox = document.getElementById('welcome-card-wrapper');
+      const cardsBox = document.getElementById('classes-cards-container');
+
+      if (!list.length) {
+        welcomeBox.classList.remove('hidden');
+        cardsBox.classList.add('hidden');
+        cardsBox.innerHTML = '';
+        return;
+      }
+
+      welcomeBox.classList.add('hidden');
+      cardsBox.classList.remove('hidden');
+
+      cardsBox.innerHTML = list.map((cls) => {
+        const examsCount = Array.isArray(cls.exams) ? cls.exams.length : 0;
+        const badgeLabel = examsCount > 0 ? `${examsCount} نموذج` : 'جاهز';
+
+        return `
+          <div class="class-frame">
+            <div class="class-white-card px-5 py-5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-black shadow ltr-num">
+                  <span>${esc(badgeLabel)}</span>
+                  <i class="fa-solid fa-layer-group text-[11px]"></i>
+                </span>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); openEditClassModal('${esc(cls.id)}')"
+                    title="تعديل"
+                    aria-label="تعديل القسم"
+                    class="w-8 h-8 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 flex items-center justify-center border border-purple-200 transition cursor-pointer"
+                  >
+                    <i class="fa-solid fa-pen text-xs"></i>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); deleteClassItem('${esc(cls.id)}')"
+                    title="حذف"
+                    aria-label="حذف القسم"
+                    class="w-8 h-8 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center border border-rose-200 transition cursor-pointer"
+                  >
+                    <i class="fa-solid fa-trash text-xs"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                onclick="enterClassPage('${esc(cls.id)}')"
+                class="pt-1 pb-1 flex items-center justify-center gap-2 cursor-pointer select-none"
+              >
+                <span class="text-3xl sm:text-4xl font-black gradient-title ltr-num">
+                  ${esc(cls.name)}
+                </span>
+                <span class="text-3xl sm:text-4xl -mt-5 drop-shadow" aria-hidden="true">🎓</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openAddClassModal() {
+      document.getElementById('class-modal-heading').textContent = 'إضافة قسم';
+      document.getElementById('class-modal-id').value = '';
+      document.getElementById('class-modal-name').value = '';
+      const modal = document.getElementById('class-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('class-modal-name').focus(), 50);
+    }
+
+    function openEditClassModal(classId) {
+      const cls = classesMap[classId];
+      if (!cls) return;
+      document.getElementById('class-modal-heading').textContent = 'تعديل القسم';
+      document.getElementById('class-modal-id').value = classId;
+      document.getElementById('class-modal-name').value = cls.name || '';
+      const modal = document.getElementById('class-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeClassModal() {
+      const modal = document.getElementById('class-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitClassModal(event) {
+      event.preventDefault();
+      const editId = document.getElementById('class-modal-id').value.trim();
+      const name = document.getElementById('class-modal-name').value.trim();
+      if (!name) return;
+
+      if (editId && classesMap[editId]) {
+        classesMap[editId] = { ...classesMap[editId], name };
+        closeClassModal();
+        renderPage1Classes();
+        await saveClassToFirestore(editId, { name }, false);
+        showToast('تم تحديث القسم');
+      } else {
+        const newId = 'CLS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        const newDoc = {
+          id: newId,
+          name,
+          exams: [],
+          createdAt: Date.now()
+        };
+        classesMap[newId] = newDoc;
+        activeClassId = newId;
+        closeClassModal();
+        renderPage1Classes();
+        await saveClassToFirestore(newId, newDoc, true);
+        showToast('تم حفظ القسم');
+      }
+    }
+
+    async function deleteClassItem(classId) {
+      delete classesMap[classId];
+      if (activeClassId === classId) {
+        activeClassId = null;
+        activeExamId = null;
+      }
+      renderPage1Classes();
+
+      const cache = loadLocalCache();
+      delete cache.classes[classId];
+      delete cache.results[classId];
+      saveLocalCache(cache);
+
+      if (db && !offlineFallbackActive) {
+        try {
+          await db.collection('classes').doc(classId).delete();
+        } catch (err) {
+          handleFirestoreError(err);
+        }
+      }
+      showToast('تم حذف القسم');
+    }
+
+    function enterClassPage(classId) {
+      activeClassId = classId;
+      const cls = classesMap[classId];
+      if (cls && Array.isArray(cls.exams) && cls.exams.length > 0) {
+        activeExamId = cls.exams[0].id;
+      } else {
+        activeExamId = null;
+      }
+      subscribeClassResults(classId);
+      showAdminPage(3);
+    }
+
+    // =======================================================================
+    // 6. داخل القسم: نافذة "إضافة" ("إضافة يدويا" / "تحميل أسئلة جاهزة")
+    // =======================================================================
+    function openAddChoiceModal() {
+      const m = document.getElementById('add-choice-modal');
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeAddChoiceModal() {
+      const m = document.getElementById('add-choice-modal');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function chooseManualFromAddModal() {
+      closeAddChoiceModal();
+      openManualBuilder(false);
+    }
+
+    function createBlankManualQuestion(indexNumber) {
+      return {
+        id: `MQ-${Date.now()}-${indexNumber}-${Math.random().toString(36).substring(2, 6)}`,
+        question: '',
+        points: 10,
+        options: ['الجواب 1', 'الجواب 2', 'الجواب 3', 'الجواب 4'],
+        correctIndex: 0
+      };
+    }
+
+    function openManualBuilder(fromExamPage = false) {
+      manualBuilderFromExamPage = Boolean(fromExamPage);
+      const cls = classesMap[activeClassId];
+      const existingEx = fromExamPage ? getActiveExam(cls, activeExamId) : null;
+
+      if (existingEx) {
+        manualDraft = {
+          title: existingEx.title || 'نموذج 1',
+          groupCount: Number(existingEx.groupCount) || 5,
+          durationSeconds: Number(existingEx.durationSeconds ?? 300),
+          questions: (existingEx.questions || []).map((q, idx) => {
+            const opts = Array.isArray(q.options) && q.options.length >= 4
+              ? [...q.options.slice(0, 4)]
+              : ['الجواب 1', 'الجواب 2', 'الجواب 3', 'الجواب 4'];
+            const foundIdx = opts.findIndex((o) => String(o).trim() === String(q.correctAnswer).trim());
+            return {
+              id: q.id || `MQ-${Date.now()}-${idx}`,
+              question: q.question || '',
+              points: Number(q.points) || 10,
+              options: opts,
+              correctIndex: foundIdx >= 0 ? foundIdx : 0
+            };
+          })
+        };
+        if (!manualDraft.questions.length) {
+          manualDraft.questions.push(createBlankManualQuestion(1));
+        }
+      } else {
+        manualDraft = {
+          title: '',
+          groupCount: 5,
+          durationSeconds: 300,
+          questions: [createBlankManualQuestion(1)]
+        };
+      }
+
+      showAdminPage('manual-builder');
+    }
+
+    function cancelManualBuilder() {
+      if (manualBuilderFromExamPage && activeExamId) {
+        showAdminPage(4);
+      } else {
+        showAdminPage(3);
+      }
+    }
+
+    function openManualBuilderSettings() {
+      const groups = Math.max(2, Math.min(50, Number(manualDraft.groupCount) || 5));
+      const totalSecs = Math.max(0, Number(manualDraft.durationSeconds ?? 300));
+      document.getElementById('settings-groups-input').value = groups;
+      document.getElementById('settings-minutes-input').value = Math.floor(totalSecs / 60);
+      document.getElementById('settings-seconds-input').value = totalSecs % 60;
+
+      const m = document.getElementById('exam-settings-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function addManualBuilderQuestion() {
+      const nextNum = manualDraft.questions.length + 1;
+      manualDraft.questions.push(createBlankManualQuestion(nextNum));
+      renderManualBuilderPage();
+    }
+
+    function deleteManualBuilderQuestion(qIdx) {
+      if (manualDraft.questions.length <= 1) {
+        showToast('يجب أن يحتوي الامتحان على سؤال واحد على الأقل');
+        return;
+      }
+      manualDraft.questions.splice(qIdx, 1);
+      renderManualBuilderPage();
+      showToast('تم حذف السؤال');
+    }
+
+    function setManualBuilderCorrect(qIdx, optIdx) {
+      if (!manualDraft.questions[qIdx]) return;
+      manualDraft.questions[qIdx].correctIndex = optIdx;
+      renderManualBuilderPage();
+    }
+
+    function updateManualBuilderQuestionText(qIdx, val) {
+      if (!manualDraft.questions[qIdx]) return;
+      manualDraft.questions[qIdx].question = val;
+    }
+
+    function updateManualBuilderPoints(qIdx, val) {
+      if (!manualDraft.questions[qIdx]) return;
+      manualDraft.questions[qIdx].points = Math.max(1, Math.min(500, parseInt(val, 10) || 10));
+      renderManualBuilderPage();
+    }
+
+    function updateManualBuilderOptionText(qIdx, optIdx, val) {
+      if (!manualDraft.questions[qIdx]) return;
+      manualDraft.questions[qIdx].options[optIdx] = val;
+    }
+
+    function renderManualBuilderPage() {
+      const titleInput = document.getElementById('manual-builder-title');
+      if (titleInput) {
+        titleInput.value = manualDraft.title;
+      }
+
+      const listEl = document.getElementById('manual-builder-questions-list');
+      if (!listEl) return;
+
+      listEl.innerHTML = manualDraft.questions.map((q, qIdx) => {
+        const pts = Number(q.points) || 10;
+        const activeCorrect = Number(q.correctIndex) || 0;
+
+        return `
+          <div class="bg-white/95 backdrop-blur-md rounded-[2rem] p-5 shadow-xl space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-sm shadow">
+                <span>نقاط</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="500"
+                  value="${pts}"
+                  onchange="updateManualBuilderPoints(${qIdx}, this.value)"
+                  aria-label="نقاط السؤال ${qIdx + 1}"
+                  class="w-10 bg-transparent text-center font-black text-white focus:outline-none focus:bg-white/25 rounded ltr-num"
+                />
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="deleteManualBuilderQuestion(${qIdx})"
+                  title="حذف السؤال"
+                  aria-label="حذف السؤال ${qIdx + 1}"
+                  class="px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-black flex items-center gap-1 transition cursor-pointer"
+                >
+                  <i class="fa-solid fa-trash text-[11px]"></i>
+                  <span>حذف</span>
+                </button>
+                <span class="text-xl font-black text-slate-900">السؤال ${qIdx + 1}</span>
+              </div>
+            </div>
+
+            <div>
+              <input
+                type="text"
+                value="${esc(q.question)}"
+                oninput="updateManualBuilderQuestionText(${qIdx}, this.value)"
+                placeholder="أدخل السؤال هنا..."
+                class="w-full px-4 py-3 rounded-2xl bg-slate-100/90 focus:bg-white text-slate-900 placeholder-slate-400 font-extrabold text-sm sm:text-base border border-slate-200/90 focus:border-pink-400 focus:outline-none transition"
+              />
+            </div>
+
+            <div class="space-y-2.5">
+              ${[0, 1, 2, 3].map((oIdx) => {
+                const isCorrect = activeCorrect === oIdx;
+                const optVal = q.options[oIdx] ?? `الجواب ${oIdx + 1}`;
+                return `
+                  <div class="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 transition ${
+                    isCorrect
+                      ? 'bg-emerald-50/90 border-2 border-emerald-500 shadow-sm'
+                      : 'bg-white border border-slate-200'
+                  }">
+                    <button
+                      type="button"
+                      onclick="setManualBuilderCorrect(${qIdx}, ${oIdx})"
+                      title="تحديد كجواب صحيح"
+                      aria-label="تحديد الجواب ${oIdx + 1} كجواب صحيح"
+                      class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition cursor-pointer ${
+                        isCorrect
+                          ? 'border-emerald-500 bg-emerald-500/15'
+                          : 'border-slate-300 bg-white hover:border-emerald-400'
+                      }"
+                    >
+                      ${isCorrect ? '<span class="w-3 h-3 rounded-full bg-emerald-500"></span>' : ''}
+                    </button>
+
+                    ${isCorrect ? `
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-black shrink-0">
+                        <i class="fa-solid fa-square-check text-emerald-600"></i>
+                        <span>جواب صحيح</span>
+                      </span>
+                    ` : ''}
+
+                    <input
+                      type="text"
+                      value="${esc(optVal)}"
+                      oninput="updateManualBuilderOptionText(${qIdx}, ${oIdx}, this.value)"
+                      aria-label="الجواب ${oIdx + 1}"
+                      class="flex-1 min-w-0 text-right font-extrabold text-sm sm:text-base text-slate-800 bg-transparent focus:bg-white focus:outline-none rounded-lg px-2 py-0.5"
+                    />
+
+                    ${isCorrect ? `
+                      <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-black flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-check"></i>
+                      </span>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveManualBuilderExam() {
+      if (!activeClassId || !classesMap[activeClassId]) {
+        const fallbackId = 'CLS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        activeClassId = fallbackId;
+        classesMap[fallbackId] = { id: fallbackId, name: '1AC-1', exams: [], createdAt: Date.now() };
+      }
+
+      const cls = classesMap[activeClassId];
+      if (!Array.isArray(cls.exams)) cls.exams = [];
+
+      const cleanedQuestions = (manualDraft.questions || []).map((q, idx) => {
+        const rawOpts = (q.options || []).map((o) => String(o || '').trim()).filter(Boolean);
+        const finalOpts = rawOpts.length >= 2 ? rawOpts : ['الجواب 1', 'الجواب 2', 'الجواب 3', 'الجواب 4'];
+        const safeCorrectIdx = Math.max(0, Math.min(finalOpts.length - 1, Number(q.correctIndex) || 0));
+        const qText = String(q.question || '').trim() || `السؤال ${idx + 1}`;
+        return {
+          id: q.id || `Q-${Date.now()}-${idx + 1}`,
+          question: qText,
+          correctAnswer: finalOpts[safeCorrectIdx],
+          points: Math.max(1, Math.min(500, Number(q.points) || 10)),
+          options: finalOpts
+        };
+      });
+
+      const titleVal = String(manualDraft.title || '').trim() || `نموذج ${cls.exams.length + 1}`;
+
+      if (manualBuilderFromExamPage && activeExamId) {
+        cls.exams = cls.exams.map((ex) => (
+          ex.id === activeExamId
+            ? {
+                ...ex,
+                title: titleVal,
+                groupCount: Number(manualDraft.groupCount) || ex.groupCount || 5,
+                durationSeconds: Number(manualDraft.durationSeconds ?? ex.durationSeconds ?? 300),
+                questions: cleanedQuestions
+              }
+            : ex
+        ));
+        await saveClassToFirestore(activeClassId, { exams: cls.exams }, false);
+        showToast('تم حفظ تعديلات الامتحان');
+        openExamPage(activeExamId);
+        return;
+      }
+
+      const newExamId = `EX-${Date.now()}-${cls.exams.length + 1}`;
+      const newExam = {
+        id: newExamId,
+        title: titleVal,
+        groupCount: Number(manualDraft.groupCount) || 5,
+        durationSeconds: Number(manualDraft.durationSeconds ?? 300),
+        status: 'waiting',
+        startedAt: null,
+        questions: cleanedQuestions,
+        createdAt: Date.now()
+      };
+
+      cls.exams = [...cls.exams, newExam];
+      activeExamId = newExamId;
+
+      await saveClassToFirestore(activeClassId, { exams: cls.exams }, false);
+      showToast(`تم حفظ «${titleVal}»`);
+      openExamPage(newExamId);
+    }
+
+    function chooseReadyQuestionsFromAddModal() {
+      closeAddChoiceModal();
+      openReadyQuestionsModal();
+    }
+
+    function openReadyQuestionsModal() {
+      const cls = classesMap[activeClassId];
+      const nextNum = ((cls && Array.isArray(cls.exams)) ? cls.exams.length : 0) + 1;
+      const nameInput = document.getElementById('ready-exam-name-input');
+      if (nameInput) nameInput.value = `نموذج ${nextNum}`;
+      modalReadyTxtString = '';
+      const lbl = document.getElementById('modal-txt-selection-label');
+      if (lbl) lbl.textContent = 'اضغط لاختيار الملف';
+      const modalFileInput = document.getElementById('modal-txt-file-input');
+      if (modalFileInput) modalFileInput.value = '';
+
+      const m = document.getElementById('ready-questions-modal');
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeReadyQuestionsModal() {
+      const m = document.getElementById('ready-questions-modal');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function onModalDropzoneDragOver(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('modal-txt-dropzone').classList.add('drag-active');
+    }
+
+    function onModalDropzoneDragLeave(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('modal-txt-dropzone').classList.remove('drag-active');
+    }
+
+    function onModalDropzoneDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('modal-txt-dropzone').classList.remove('drag-active');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) readModalQuestionFile(file);
+    }
+
+    function onModalTxtFileSelected(e) {
+      const file = e.target.files?.[0];
+      if (file) readModalQuestionFile(file);
+    }
+
+    function readModalQuestionFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        modalReadyTxtString = String(ev.target.result || '');
+        document.getElementById('modal-txt-selection-label').textContent = `تم اختيار: ${file.name}`;
+        showToast('تم تحميل ملف TXT');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function parseQuestionsFromText(raw) {
+      const lines = String(raw || '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const out = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.includes('|') || line.includes('::')) {
+          const sep = line.includes('|') ? '|' : '::';
+          const parts = line.split(sep);
+          const q = parts[0]
+            .replace(/^\d+[\).\-\s]+/, '')
+            .replace(/^(السؤال|Q)\s*[:\-]\s*/i, '')
+            .trim();
+          const a = parts
+            .slice(1)
+            .join(sep)
+            .replace(/^(الجواب|الإجابة|الحل|A)\s*[:=\-]\s*/i, '')
+            .trim();
+          if (q && a) out.push({ question: q, correctAnswer: a });
+          continue;
+        }
+
+        const sameLineQA = line.match(/^(?:(?:السؤال|Q)\s*[:\-]\s*)?(.*?)\s+(?:الجواب|الإجابة|الحل|A)\s*[:=\-]\s*(.+)$/i);
+        if (sameLineQA) {
+          out.push({
+            question: sameLineQA[1].replace(/^\d+[\).\-\s]+/, '').trim(),
+            correctAnswer: sameLineQA[2].trim()
+          });
+          continue;
+        }
+
+        if (i + 1 < lines.length && !lines[i + 1].includes('|')) {
+          const q = line
+            .replace(/^\d+[\).\-\s]+/, '')
+            .replace(/^(السؤال|Q)\s*[:\-]\s*/i, '')
+            .trim();
+          const nextLine = lines[i + 1];
+          const ansMatch = nextLine.match(/^(?:الجواب|الإجابة|الحل|A)\s*[:=\-]\s*(.+)$/i);
+          if (ansMatch) {
+            out.push({ question: q, correctAnswer: ansMatch[1].trim() });
+            i++;
+          }
+        }
+      }
+      return out;
+    }
+
+    /**
+     * توليد 3 خيارات خاطئة ذكية مستوحاة من أخطاء المتعلمين في الرياضيات
+     */
+    function buildMathMisconceptionOptions(questionText, correctAnswer) {
+      const wrongs = new Set();
+      const ans = String(correctAnswer).trim();
+
+      const frac = ans.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+      if (frac) {
+        const num = parseInt(frac[1], 10);
+        const den = parseInt(frac[2], 10);
+        if (num !== den) wrongs.add(`${den} / ${Math.abs(num) || 1}`);
+        wrongs.add(`${num + 1} / ${den}`);
+        wrongs.add(`${num} / ${den + (den > 0 ? den : 2)}`);
+        if (num !== 0) wrongs.add(`${-num} / ${den}`);
+      }
+
+      const numVal = Number(ans);
+      if (!Number.isNaN(numVal) && Number.isFinite(numVal)) {
+        if (numVal !== 0) wrongs.add(String(-numVal));
+
+        const numsInQ = (questionText.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+        if (numsInQ.length >= 3 && questionText.includes('+') && (questionText.includes('×') || questionText.includes('*'))) {
+          wrongs.add(String((numsInQ[0] + numsInQ[1]) * numsInQ[2]));
+        }
+
+        wrongs.add(String(numVal + 1));
+        wrongs.add(String(numVal - 1));
+        if (Number.isInteger(numVal)) {
+          wrongs.add(String(numVal * 2));
+          wrongs.add(String(numVal + 2));
+        } else {
+          wrongs.add(String(Number((numVal + 0.5).toFixed(2))));
+          wrongs.add(String(Number((numVal - 0.5).toFixed(2))));
+        }
+      }
+
+      const backup = ['0', '1', '-1', '2', '4', '6', '10', '12'];
+      for (const b of backup) {
+        if (wrongs.size >= 3) break;
+        if (b !== ans) wrongs.add(b);
+      }
+
+      wrongs.delete(ans);
+      const options = [ans, ...Array.from(wrongs).slice(0, 3)];
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+      return options;
+    }
+
+    async function saveReadyQuestionsModal() {
+      const parsed = parseQuestionsFromText(modalReadyTxtString);
+      if (!parsed.length) {
+        showToast('اختر ملف TXT يحتوي على أسئلة أولاً');
+        return;
+      }
+
+      if (!activeClassId || !classesMap[activeClassId]) {
+        const fallbackId = 'CLS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        activeClassId = fallbackId;
+        classesMap[fallbackId] = { id: fallbackId, name: '1AC-1', exams: [], createdAt: Date.now() };
+      }
+
+      const cls = classesMap[activeClassId];
+      const existingExams = Array.isArray(cls.exams) ? cls.exams : [];
+      const modelNumber = existingExams.length + 1;
+      const enteredName = document.getElementById('ready-exam-name-input').value.trim();
+      const examTitle = enteredName || `نموذج ${modelNumber}`;
+      const examId = `EX-${Date.now()}-${modelNumber}`;
+
+      const questions = parsed.map((item, idx) => ({
+        id: `Q-${Date.now()}-${idx + 1}`,
+        question: item.question,
+        correctAnswer: item.correctAnswer,
+        points: 10,
+        options: buildMathMisconceptionOptions(item.question, item.correctAnswer)
+      }));
+
+      const newExam = {
+        id: examId,
+        title: examTitle,
+        groupCount: 5,
+        durationSeconds: 300,
+        status: 'waiting',
+        startedAt: null,
+        questions,
+        createdAt: Date.now()
+      };
+
+      cls.exams = [...existingExams, newExam];
+      activeExamId = examId;
+      modalReadyTxtString = '';
+
+      closeReadyQuestionsModal();
+      await saveClassToFirestore(activeClassId, { exams: cls.exams }, false);
+      showToast(`تم حفظ «${examTitle}»`);
+      openExamPage(examId);
+    }
+
+    function renderPage3ClassExams() {
+      const box = document.getElementById('class-exams-container');
+      const cls = classesMap[activeClassId];
+      const exams = cls && Array.isArray(cls.exams) ? cls.exams : [];
+
+      if (!exams.length) {
+        box.innerHTML = '';
+        return;
+      }
+
+      box.innerHTML = exams.map((ex) => {
+        return `
+          <div class="class-frame">
+            <div class="class-white-card px-4 py-4 flex items-center justify-between gap-2">
+              <div onclick="openExamPage('${esc(ex.id)}')" class="flex-1 cursor-pointer select-none text-right">
+                <div class="text-xl sm:text-2xl font-black gradient-title">
+                  ${esc(ex.title || 'نموذج 1')}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="event.stopPropagation(); openExamSettingsForExam('${esc(ex.id)}')"
+                  title="تغيير / إعدادات"
+                  aria-label="تغيير أو إعدادات الامتحان"
+                  class="w-9 h-9 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 flex items-center justify-center border border-purple-200 transition cursor-pointer"
+                >
+                  <i class="fa-solid fa-sliders text-xs"></i>
+                </button>
+                <button
+                  type="button"
+                  onclick="event.stopPropagation(); deleteExamItem('${esc(ex.id)}')"
+                  title="حذف"
+                  aria-label="حذف الامتحان"
+                  class="w-9 h-9 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center border border-rose-200 transition cursor-pointer"
+                >
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openExamPage(examId) {
+      activeExamId = examId;
+      showAdminPage(4);
+    }
+
+    function openExamSettingsForExam(examId) {
+      activeExamId = examId;
+      openExamSettingsModal();
+    }
+
+    async function deleteExamItem(examId) {
+      const cls = classesMap[activeClassId];
+      if (!cls || !Array.isArray(cls.exams)) return;
+      cls.exams = cls.exams.filter((e) => e.id !== examId);
+      if (activeExamId === examId) {
+        activeExamId = cls.exams.length ? cls.exams[0].id : null;
+      }
+      renderPage3ClassExams();
+      await saveClassToFirestore(activeClassId, { exams: cls.exams }, false);
+      showToast('تم حذف النموذج');
+    }
+
+    // =======================================================================
+    // 7. صفحة الامتحان: اسم الامتحان + مشاركة الرابط + إعدادات + الأسئلة
+    // =======================================================================
+    function renderPage4ExamEditor() {
+      const cls = classesMap[activeClassId];
+      const ex = getActiveExam(cls, activeExamId);
+      if (!ex) {
+        showAdminPage(3);
+        return;
+      }
+      activeExamId = ex.id;
+
+      const titleInput = document.getElementById('active-exam-title-input');
+      if (titleInput) {
+        titleInput.value = ex.title || 'نموذج 1';
+      }
+
+      const listEl = document.getElementById('exam-questions-container');
+      const questions = Array.isArray(ex.questions) ? ex.questions : [];
+
+      listEl.innerHTML = questions.map((q, qIdx) => {
+        const pts = Number(q.points) || 10;
+        const opts = Array.isArray(q.options) ? q.options : [q.correctAnswer];
+
+        return `
+          <div class="bg-white/95 backdrop-blur-md rounded-[2rem] p-5 shadow-xl space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-900 font-black text-xs">
+                  السؤال ${qIdx + 1}
+                </span>
+                <button
+                  type="button"
+                  onclick="deleteExamQuestion('${esc(q.id)}')"
+                  title="حذف السؤال"
+                  aria-label="حذف السؤال ${qIdx + 1}"
+                  class="w-8 h-8 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center transition cursor-pointer"
+                >
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+
+              <div class="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-sm shadow">
+                <input
+                  type="number"
+                  min="1"
+                  max="500"
+                  value="${pts}"
+                  onchange="updateQuestionPoints('${esc(q.id)}', this.value)"
+                  aria-label="نقاط السؤال ${qIdx + 1}"
+                  class="w-11 bg-transparent text-center font-black text-white focus:outline-none focus:bg-white/25 rounded ltr-num"
+                />
+                <span>نقاط</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-center">
+              <div class="text-lg sm:text-xl font-black text-slate-900">السؤال ${qIdx + 1}</div>
+              <div class="text-lg font-black text-purple-950 py-1">${formatMathHtml(q.question)}</div>
+              <input
+                type="text"
+                value="${esc(q.question)}"
+                onchange="updateQuestionText('${esc(q.id)}', this.value)"
+                aria-label="تعديل نص السؤال ${qIdx + 1}"
+                class="w-full text-center font-extrabold text-sm text-slate-800 bg-slate-50 hover:bg-slate-100 focus:bg-white border border-slate-200 focus:border-pink-400 rounded-2xl px-3 py-2 focus:outline-none"
+              />
+            </div>
+
+            <div class="space-y-2">
+              ${opts.map((opt, oIdx) => {
+                const isCorrect = String(opt).trim() === String(q.correctAnswer).trim();
+                return `
+                  <div class="flex items-center gap-2 rounded-2xl border px-3 py-2 ${
+                    isCorrect ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200'
+                  }">
+                    <button
+                      type="button"
+                      onclick="setQuestionCorrectOption('${esc(q.id)}', ${oIdx})"
+                      title="تحديد كإجابة صحيحة"
+                      class="w-7 h-7 rounded-full text-xs font-black shrink-0 flex items-center justify-center cursor-pointer ${
+                        isCorrect ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                      }"
+                    >
+                      ✓
+                    </button>
+                    <div class="text-base font-black text-slate-900 px-1">
+                      ${formatMathHtml(opt)}
+                    </div>
+                    <input
+                      type="text"
+                      value="${esc(opt)}"
+                      onchange="updateQuestionOptionText('${esc(q.id)}', ${oIdx}, this.value)"
+                      aria-label="خيار ${oIdx + 1}"
+                      class="flex-1 text-center font-extrabold text-sm text-slate-700 bg-transparent focus:bg-white focus:outline-none rounded-lg px-2 py-1"
+                    />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateExamTitle(newTitle) {
+      const cleaned = String(newTitle || '').trim() || 'نموذج 1';
+      mutateCurrentExam((ex) => {
+        ex.title = cleaned;
+      });
+      const titleInput = document.getElementById('active-exam-title-input');
+      if (titleInput) {
+        titleInput.value = cleaned;
+      }
+      const ctxBadge = document.getElementById('current-context-badge');
+      const cls = classesMap[activeClassId];
+      if (ctxBadge && cls) {
+        ctxBadge.textContent = `${cls.name} • ${cleaned}`;
+      }
+      showToast(`تم تحديث الاسم إلى «${cleaned}»`);
+    }
+
+    function deleteExamQuestion(qId) {
+      let deleted = false;
+      mutateCurrentExam((ex) => {
+        const currentQs = Array.isArray(ex.questions) ? ex.questions : [];
+        if (currentQs.length <= 1) {
+          showToast('يجب أن يحتوي الامتحان على سؤال واحد على الأقل');
+          return;
+        }
+        ex.questions = currentQs.filter((q) => q.id !== qId);
+        deleted = true;
+      });
+      if (deleted) {
+        renderPage4ExamEditor();
+        showToast('تم حذف السؤال');
+      }
+    }
+
+    function updateQuestionPoints(qId, val) {
+      const pts = Math.max(1, Math.min(500, parseInt(val, 10) || 10));
+      mutateCurrentExam((ex) => {
+        ex.questions = (ex.questions || []).map((q) => (q.id === qId ? { ...q, points: pts } : q));
+      });
+      showToast(`تم تعديل النقاط إلى ${pts} نقاط`);
+    }
+
+    function updateQuestionText(qId, newText) {
+      mutateCurrentExam((ex) => {
+        ex.questions = (ex.questions || []).map((q) => (q.id === qId ? { ...q, question: newText.trim() } : q));
+      });
+      renderPage4ExamEditor();
+    }
+
+    function updateQuestionOptionText(qId, optIdx, newOptVal) {
+      mutateCurrentExam((ex) => {
+        ex.questions = (ex.questions || []).map((q) => {
+          if (q.id !== qId) return q;
+          const prevOpt = q.options[optIdx];
+          const updatedOpts = [...q.options];
+          updatedOpts[optIdx] = newOptVal.trim();
+          const nextCorrect = (String(q.correctAnswer) === String(prevOpt)) ? newOptVal.trim() : q.correctAnswer;
+          return { ...q, options: updatedOpts, correctAnswer: nextCorrect };
+        });
+      });
+      renderPage4ExamEditor();
+    }
+
+    function setQuestionCorrectOption(qId, optIdx) {
+      mutateCurrentExam((ex) => {
+        ex.questions = (ex.questions || []).map((q) => {
+          if (q.id !== qId) return q;
+          return { ...q, correctAnswer: q.options[optIdx] };
+        });
+      });
+      renderPage4ExamEditor();
+      showToast('تم تحديد الإجابة الصحيحة');
+    }
+
+    function openExamSettingsModal() {
+      const cls = classesMap[activeClassId];
+      const ex = getActiveExam(cls, activeExamId);
+      if (!ex) return;
+
+      const groups = Math.max(2, Math.min(50, Number(ex.groupCount) || 5));
+      const totalSecs = Math.max(0, Number(ex.durationSeconds ?? 300));
+      const mins = Math.floor(totalSecs / 60);
+      const secs = totalSecs % 60;
+
+      document.getElementById('settings-groups-input').value = groups;
+      document.getElementById('settings-minutes-input').value = mins;
+      document.getElementById('settings-seconds-input').value = secs;
+
+      const m = document.getElementById('exam-settings-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeExamSettingsModal() {
+      const m = document.getElementById('exam-settings-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function stepModalGroups(delta) {
+      const inp = document.getElementById('settings-groups-input');
+      const cur = parseInt(inp.value, 10) || 5;
+      inp.value = Math.max(2, Math.min(50, cur + delta));
+    }
+
+    async function saveExamSettingsModal() {
+      const groups = Math.max(2, Math.min(50, parseInt(document.getElementById('settings-groups-input').value, 10) || 5));
+      const mins = Math.max(0, Math.min(180, parseInt(document.getElementById('settings-minutes-input').value, 10) || 0));
+      const secs = Math.max(0, Math.min(59, parseInt(document.getElementById('settings-seconds-input').value, 10) || 0));
+      const totalSecs = Math.max(10, mins * 60 + secs);
+
+      closeExamSettingsModal();
+
+      if (activePage === 'manual-builder') {
+        manualDraft.groupCount = groups;
+        manualDraft.durationSeconds = totalSecs;
+        showToast('تم حفظ الإعدادات');
+        return;
+      }
+
+      const cls = classesMap[activeClassId];
+      const ex = getActiveExam(cls, activeExamId);
+      if (!cls || !ex) return;
+
+      ex.groupCount = groups;
+      ex.durationSeconds = totalSecs;
+
+      await saveClassToFirestore(activeClassId, { exams: cls.exams }, false);
+      showToast('تم حفظ الإعدادات');
+    }
+
+    async function saveExamChanges() {
+      const titleInput = document.getElementById('active-exam-title-input');
+      if (titleInput) {
+        const cleaned = String(titleInput.value || '').trim() || 'نموذج 1';
+        mutateCurrentExam((ex) => {
+          ex.title = cleaned;
+        });
+        titleInput.value = cleaned;
+      }
+      const cls = classesMap[activeClassId];
+      if (!cls) return;
+      await saveClassToFirestore(activeClassId, { exams: cls.exams }, false);
+      showToast('تم حفظ الامتحان بنجاح');
+    }
+
+    function buildTeamShareUrl() {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      const examParam = activeExamId ? `&exam=${encodeURIComponent(activeExamId)}` : '';
+      return `${base}?class=${encodeURIComponent(activeClassId || '')}${examParam}&team=1`;
+    }
+
+    async function shareExamLink() {
+      const link = buildTeamShareUrl();
+      copyTextSafe(link);
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'لنرفع التحدي — رابط المجموعات',
+            text: 'انضم إلى تحدي الرياضيات عبر هذا الرابط:',
+            url: link
+          });
+          return;
+        } catch (_) {}
+      }
+      showToast('تم نسخ رابط المشاركة');
+    }
+
+    // =======================================================================
+    // 8. صفحة النتائج: ترتيب الفائزين
+    // =======================================================================
+    function openLeaderboardPage() {
+      if (activeClassId) {
+        subscribeClassResults(activeClassId);
+      }
+      showAdminPage(5);
+    }
+
+    function renderPage5Leaderboard() {
+      const container = document.getElementById('leaderboard-rows-container');
+      const sorted = [...resultsList]
+        .filter((r) => r.submitted || typeof r.score === 'number')
+        .sort((a, b) => {
+          const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          return (Number(a.elapsedSeconds) || 999999) - (Number(b.elapsedSeconds) || 999999);
+        });
+
+      if (!sorted.length) {
+        container.innerHTML = `
+          <div class="py-8 px-4 text-center text-sm font-extrabold text-slate-500">
+            لا توجد نتائج مسجلة بعد.
+          </div>
+        `;
+      } else {
+        container.innerHTML = sorted.map((item, idx) => {
+          const rank = idx + 1;
+          const isFirst = rank === 1;
+
+          let rankCell = `<span class="font-black text-xl text-slate-900 ltr-num">${rank}</span>`;
+          if (rank === 1) {
+            rankCell = `
+              <div class="inline-flex flex-col items-center justify-center leading-none">
+                <span class="text-sm -mb-1" aria-hidden="true">👑</span>
+                <span class="w-8 h-8 rounded-full bg-gradient-to-b from-amber-300 to-yellow-600 border-2 border-white text-amber-950 font-black text-sm flex items-center justify-center shadow">1</span>
+              </div>
+            `;
+          } else if (rank === 2) {
+            rankCell = `
+              <span class="w-8 h-8 rounded-full bg-gradient-to-b from-slate-200 to-slate-400 border-2 border-slate-500 text-slate-900 font-black text-sm inline-flex items-center justify-center shadow">2</span>
+            `;
+          } else if (rank === 3) {
+            rankCell = `
+              <span class="w-8 h-8 rounded-full bg-gradient-to-b from-amber-500 to-amber-700 border-2 border-amber-800 text-white font-black text-sm inline-flex items-center justify-center shadow">3</span>
+            `;
+          }
+
+          const rowCls = isFirst
+            ? 'gold-rank-row grid grid-cols-12 items-center text-center py-4 px-2 font-black'
+            : 'bg-white/85 grid grid-cols-12 items-center text-center py-3.5 px-2 font-extrabold text-slate-900';
+
+          return `
+            <div class="${rowCls}">
+              <div class="col-span-3 flex items-center justify-center">${rankCell}</div>
+              <div class="col-span-3 text-base sm:text-lg truncate px-1">${esc(item.name || 'مجموعة')}</div>
+              <div class="col-span-3 text-base sm:text-lg ltr-num">${Number(item.score || 0)} نقطة</div>
+              <div class="col-span-3 text-base sm:text-lg ltr-num">${formatClock(item.elapsedSeconds || 0)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const arDate = new Intl.DateTimeFormat('ar-MA', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+      document.getElementById('leaderboard-date-footer').textContent = `تم التحديث اليوم • ${arDate}`;
+    }
+
+    // =======================================================================
+    // 9. واجهة المجموعة المعزولة (?class=CLASS_ID&team=...)
+    // =======================================================================
+    function showTeamCard(id) {
+      ['team-join-card', 'team-active-exam-card', 'team-done-card'].forEach((cardId) => {
+        const el = document.getElementById(cardId);
+        if (el) el.classList.toggle('hidden', cardId !== id);
+      });
+    }
+
+    async function joinTeamLobby() {
+      const name = document.getElementById('team-name-field').value.trim();
+      if (!name) {
+        showToast('اكتب اسم المجموعة أو الطالب أولاً');
+        return;
+      }
+      teamNameValue = name;
+      if (!teamDocId) {
+        teamDocId = 'TM-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      }
+
+      const cls = classesMap[urlClassId];
+      const ex = getActiveExam(cls, urlExamId);
+
+      await saveResultToFirestore(urlClassId, teamDocId, {
+        id: teamDocId,
+        name: teamNameValue,
+        teamSlot: urlTeamParam || '1',
+        ready: true,
+        submitted: false,
+        score: 0,
+        elapsedSeconds: 0,
+        joinedAt: Date.now()
+      });
+
+      document.getElementById('team-display-name').textContent = teamNameValue;
+      document.getElementById('team-exam-label').textContent = ex?.title || 'نموذج 1';
+      renderTeamExamQuestions(ex?.questions || []);
+      showTeamCard('team-active-exam-card');
+
+      const duration = Number(ex?.durationSeconds ?? 300);
+      teamStartTimestamp = Date.now();
+      if (teamClockTimer) clearInterval(teamClockTimer);
+      const tick = () => {
+        if (teamHasSubmitted) return;
+        const elapsed = Math.max(0, Math.floor((Date.now() - teamStartTimestamp) / 1000));
+        const rem = duration - elapsed;
+        document.getElementById('team-live-clock').textContent = formatClock(rem);
+        if (rem <= 0) {
+          clearInterval(teamClockTimer);
+          finishTeamExam(true);
+        }
+      };
+      tick();
+      teamClockTimer = setInterval(tick, 500);
+    }
+
+    function syncTeamStateFromData() {
+      if (!isTeamView || teamHasSubmitted) return;
+      const cls = classesMap[urlClassId];
+      if (!cls) return;
+      document.getElementById('team-class-pill').textContent = cls.name || 'القسم';
+    }
+
+    function renderTeamExamQuestions(questions) {
+      const box = document.getElementById('team-questions-list');
+      box.innerHTML = (questions || []).map((q, idx) => {
+        const pts = Number(q.points) || 10;
+        const opts = Array.isArray(q.options) ? q.options : [q.correctAnswer];
+
+        return `
+          <div class="bg-white/95 rounded-[2rem] p-5 shadow-xl space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-900 font-black text-xs">
+                السؤال ${idx + 1}
+              </span>
+              <span class="px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-xs shadow ltr-num">
+                ${pts} نقاط
+              </span>
+            </div>
+            <div class="text-lg font-black text-slate-900 text-center">
+              ${formatMathHtml(q.question)}
+            </div>
+            <div class="space-y-2">
+              ${opts.map((opt) => {
+                const chosen = teamSelectedAnswers[q.id] === opt;
+                return `
+                  <button
+                    type="button"
+                    onclick="chooseTeamAnswer('${esc(q.id)}', ${JSON.stringify(String(opt))})"
+                    class="w-full py-2.5 px-4 rounded-2xl text-center font-black text-base border transition cursor-pointer ${
+                      chosen
+                        ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white border-transparent shadow'
+                        : 'bg-white hover:bg-purple-50 text-slate-800 border-slate-200'
+                    }"
+                  >
+                    ${formatMathHtml(opt)}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function chooseTeamAnswer(qId, optVal) {
+      if (teamHasSubmitted) return;
+      teamSelectedAnswers[qId] = optVal;
+      const cls = classesMap[urlClassId];
+      const ex = getActiveExam(cls, urlExamId);
+      renderTeamExamQuestions(ex?.questions || []);
+    }
+
+    async function finishTeamExam(timedOut) {
+      if (teamHasSubmitted) return;
+      teamHasSubmitted = true;
+      if (teamClockTimer) clearInterval(teamClockTimer);
+
+      const cls = classesMap[urlClassId];
+      const ex = getActiveExam(cls, urlExamId);
+      const questions = ex?.questions || [];
+
+      let totalScore = 0;
+      for (const q of questions) {
+        if (String(teamSelectedAnswers[q.id] || '').trim() === String(q.correctAnswer || '').trim()) {
+          totalScore += Number(q.points) || 10;
+        }
+      }
+
+      const elapsedSecs = teamStartTimestamp
+        ? Math.max(1, Math.floor((Date.now() - teamStartTimestamp) / 1000))
+        : 0;
+
+      if (teamDocId) {
+        await saveResultToFirestore(urlClassId, teamDocId, {
+          id: teamDocId,
+          name: teamNameValue || 'مجموعة',
+          ready: true,
+          submitted: true,
+          score: totalScore,
+          elapsedSeconds: elapsedSecs
+        });
+      }
+
+      document.getElementById('team-done-heading').textContent = timedOut ? 'انتهى الوقت!' : 'تم إرسال النتيجة';
+      document.getElementById('team-score-result').textContent = `${totalScore} نقطة`;
+      document.getElementById('team-time-result').textContent = formatClock(elapsedSecs);
+      showTeamCard('team-done-card');
+    }
+
+    // =======================================================================
+    // 10. الحفظ والمزامنة اللحظية مع Firestore والكاش المحلي
+    // =======================================================================
+    async function saveClassToFirestore(classId, payload, isNew) {
+      const cache = loadLocalCache();
+      cache.classes[classId] = { ...(cache.classes[classId] || {}), id: classId, ...payload };
+      saveLocalCache(cache);
+
+      if (db && !offlineFallbackActive) {
+        try {
+          const ref = db.collection('classes').doc(classId);
+          if (isNew) {
+            await ref.set(cache.classes[classId]);
+          } else {
+            await ref.set(payload, { merge: true });
+          }
+        } catch (err) {
+          handleFirestoreError(err);
+        }
+      }
+    }
+
+    async function saveResultToFirestore(classId, resultId, dataObj) {
+      const cache = loadLocalCache();
+      if (!cache.results) cache.results = {};
+      if (!cache.results[classId]) cache.results[classId] = {};
+      cache.results[classId][resultId] = { ...(cache.results[classId][resultId] || {}), ...dataObj };
+      saveLocalCache(cache);
+
+      if (db && !offlineFallbackActive) {
+        try {
+          await db.collection('classes').doc(classId).collection('results').doc(resultId).set(dataObj, { merge: true });
+        } catch (err) {
+          handleFirestoreError(err);
+        }
+      }
+    }
+
+    function applyCacheSnapshot() {
+      const cache = loadLocalCache();
+      classesMap = { ...(cache.classes || {}) };
+      if (activeClassId) {
+        resultsList = Object.values((cache.results && cache.results[activeClassId]) || {});
+      } else if (urlClassId) {
+        resultsList = Object.values((cache.results && cache.results[urlClassId]) || {});
+      }
+
+      if (isTeamView) {
+        syncTeamStateFromData();
+      } else {
+        if (activePage === 1) renderPage1Classes();
+        if (activePage === 3) renderPage3ClassExams();
+        if (activePage === 4) renderPage4ExamEditor();
+        if (activePage === 5) renderPage5Leaderboard();
+      }
+    }
+
+    function subscribeClassResults(classId) {
+      if (unsubResultsListener) {
+        unsubResultsListener();
+        unsubResultsListener = null;
+      }
+
+      const cache = loadLocalCache();
+      resultsList = Object.values((cache.results && cache.results[classId]) || {});
+
+      if (db && !offlineFallbackActive) {
+        try {
+          unsubResultsListener = db.collection('classes').doc(classId).collection('results')
+            .onSnapshot((snap) => {
+              const list = [];
+              snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+              resultsList = list;
+
+              const local = loadLocalCache();
+              if (!local.results) local.results = {};
+              local.results[classId] = {};
+              list.forEach((item) => { local.results[classId][item.id] = item; });
+              saveLocalCache(local);
+
+              if (isTeamView) {
+                syncTeamStateFromData();
+              } else if (activePage === 5) {
+                renderPage5Leaderboard();
+              }
+            }, (err) => {
+              handleFirestoreError(err);
+              applyCacheSnapshot();
+            });
+        } catch (err) {
+          handleFirestoreError(err);
+        }
+      }
+    }
+
+    function startRealtimeListeners() {
+      applyCacheSnapshot();
+
+      if (syncChannel) {
+        syncChannel.onmessage = () => applyCacheSnapshot();
+      }
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY) applyCacheSnapshot();
+      });
+
+      if (db && !offlineFallbackActive) {
+        try {
+          unsubClassesListener = db.collection('classes').onSnapshot((snap) => {
+            const nextMap = {};
+            snap.forEach((doc) => {
+              nextMap[doc.id] = { id: doc.id, ...doc.data() };
+            });
+            classesMap = nextMap;
+
+            const local = loadLocalCache();
+            local.classes = nextMap;
+            saveLocalCache(local);
+
+            if (isTeamView) {
+              syncTeamStateFromData();
+            } else {
+              if (activePage === 1) renderPage1Classes();
+              if (activePage === 3) renderPage3ClassExams();
+              if (activePage === 4) renderPage4ExamEditor();
+            }
+          }, (err) => {
+            handleFirestoreError(err);
+            applyCacheSnapshot();
+          });
+        } catch (err) {
+          handleFirestoreError(err);
+        }
+      }
+    }
+
+    // =======================================================================
+    // 11. تشغيل التطبيق
+    // =======================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (isTeamView && urlClassId) {
+        const adminEl = document.getElementById('admin-app');
+        if (adminEl) adminEl.remove();
+        document.getElementById('team-app').classList.remove('hidden');
+        subscribeClassResults(urlClassId);
+        startRealtimeListeners();
+        showTeamCard('team-join-card');
+      } else {
+        const teamEl = document.getElementById('team-app');
+        if (teamEl) teamEl.remove();
+        document.getElementById('admin-app').classList.remove('hidden');
+        startRealtimeListeners();
+        showAdminPage(1);
+      }
+    });
+  </script>
+</body>
+</html>
